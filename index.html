@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>暗算トレーニング</title>
+<meta name="claude:search" content="足し算コースと掛け算コースの2系統で暗算を鍛える練習アプリ。両方クリアすると2桁×2桁から3桁×3桁の掛け算が順に解放される。答えの入力時間を差し引いて判定し、10問ごとに正答数と平均タイムを表示する。方眼ノート風の見た目。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f5;--grid:#d5dde4;--fg:#1b2a41;--mut:#5b6b7e;--card:#fff;--ac:#0f766e;--acfg:#fff;--ok:#15803d;--ng:#c2410c;--bd:#c3cdd7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a24;--grid:#1e2a38;--fg:#e6edf5;--mut:#93a4b8;--card:#19232f;--ac:#2dd4bf;--acfg:#06201d;--ok:#4ade80;--ng:#fb923c;--bd:#2d3b4c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a24;--grid:#1e2a38;--fg:#e6edf5;--mut:#93a4b8;--card:#19232f;--ac:#2dd4bf;--acfg:#06201d;--ok:#4ade80;--ng:#fb923c;--bd:#2d3b4c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-height:1.6}
+main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:22px 0 8px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.92rem}
+.levels{display:grid;gap:10px}
+.lv{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);color:var(--fg);border:1.5px solid var(--bd);border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}
+.lv:not(:disabled):hover,.lv:focus-visible{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:1px}
+.lv:disabled{opacity:.5;cursor:not-allowed}
+.lv b{display:block;font-size:1.02rem}
+.lv span{color:var(--mut);font-size:.84rem}
+.lv .best{margin-left:auto;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lvn{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--ac);color:var(--acfg);display:grid;place-items:center;font-weight:700}
+.lv.done .lvn{background:var(--ok)}
+.lv:disabled .lvn{background:var(--mut)}
+.panel{background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:22px 18px;text-align:center}
+.top{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:.9rem;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin-bottom:26px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.q{font-size:clamp(2.2rem,11vw,3.4rem);font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin:6px 0 20px;word-break:keep-all}
+input{width:100%;max-width:300px;font:inherit;font-size:2rem;text-align:center;padding:8px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+input:focus{outline:none;border-color:var(--ac)}
+.fb{min-height:2rem;margin:12px 0;font-weight:700;font-size:1.1rem}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.fb.big{font-size:clamp(2.6rem,13vw,4.4rem);line-height:1.2;color:var(--ac);font-variant-numeric:tabular-nums;margin:6px 0 14px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 28px;background:var(--ac);color:var(--acfg);cursor:pointer}
+.btn.sec{background:transparent;color:var(--fg);border:1.5px solid var(--bd)}
+.btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.stats div{border:1.5px solid var(--bd);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mut);font-size:.85rem}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:360px;margin:0 auto}
+.ch{font:inherit;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;padding:14px 8px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer}
+.ch:hover,.ch:focus-visible{border-color:var(--ac);outline:none}
+.ch.right{border-color:var(--ok);color:var(--ok)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="menu">
+  <h1>暗算トレーニング</h1>
+  <p class="sub">クリア条件は、10問中9問以上の正解で、平均タイムが目標以内。タイムは答えの入力時間（選択式は0.5秒、手入力は1桁につき0.4秒）を差し引いて計算します。</p>
+  <div class="row" style="margin:0 0 4px;justify-content:flex-start"><button class="btn sec" id="mode"></button><button class="btn sec" id="prac"></button><button class="btn sec" id="pn"></button></div>
+  <div id="courses"></div>
+</section>
+
+<section id="quiz" hidden>
+  <div class="panel">
+    <div class="top"><span id="lvname"></span><span id="prog"></span></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="q" id="q"></div>
+    <input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="答え">
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="row" id="pbtns" hidden><button class="btn sec" id="pbad">違った</button><button class="btn" id="pgood">合ってた</button></div>
+    <div class="row">
+      <button class="btn" id="go">答える</button>
+      <button class="btn sec" id="quit">やめる</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div class="panel">
+    <h1 id="rtitle"></h1>
+    <div class="stats">
+      <div><b id="rc"></b><span>正解数</span></div>
+      <div><b id="ra"></b><span id="rl"></span></div>
+    </div>
+    <p id="rnote" class="sub"></p>
+    <div class="row">
+      <button class="btn" id="again">もう一度</button>
+      <button class="btn sec" id="tomenu">レベル選択</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const $=id=>document.getElementById(id);
+const TOTAL=10,NEED=9,TYPE=0.4;
+const L={
+ a1:{n:"2桁以下の足し算",d:"最大 99 + 99",t:3,g:()=>[R(1,99),"+",R(1,99)]},
+ a2:{n:"3桁 + 2桁の足し算",d:"例：582 + 47",t:4,g:()=>[R(100,999),"+",R(10,99)]},
+ a3:{n:"3桁 + 3桁の足し算",d:"例：482 + 739",t:5,g:()=>[R(100,999),"+",R(100,999)]},
+ m1:{n:"九九",d:"2〜9 × 2〜9（1の段なし）",t:1,g:()=>[R(2,9),"×",R(2,9)]},
+ m2:{n:"2桁 × 1桁",d:"例：47 × 8",t:4,g:()=>[R(11,99),"×",R(2,9)]},
+ m3:{n:"3桁 × 1桁",d:"例：729 × 6",t:6,g:()=>[R(101,999),"×",R(2,9)]},
+ x1:{n:"2桁 × 2桁",d:"例：38 × 64",t:10,g:()=>[R(11,99),"×",R(11,99)]},
+ x2:{n:"3桁 × 2桁",d:"例：452 × 37",t:18,g:()=>[R(101,999),"×",R(11,99)]},
+ x3:{n:"3桁 × 3桁",d:"例：358 × 674",t:25,g:()=>[R(101,999),"×",R(101,999)]}
+};
+const C=[
+ {n:"足し算コース",ids:["a1","a2","a3"]},
+ {n:"掛け算コース",ids:["m1","m2","m3"]},
+ {n:"発展コース（足し算・掛け算の両コースをクリアで解放）",ids:["x1","x2","x3"]}
+];
+let id="",idx=0,ok=0,times=[],t0=0,ans=0,lock=false,wait=false;
+let mode=rd("mode")!=="type";
+let prac=rd("prac")==="1";
+let pn=+(rd("pn")||10);if(![10,30,0].includes(pn))pn=10;
+const tot=()=>prac?(pn||Infinity):TOTAL;
+
+function rd(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function wr(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const cleared=i=>rd("clr_"+i)==="1";
+const best=i=>{const v=rd("best_"+i);return v?parseFloat(v):null};
+const courseDone=c=>C[c].ids.every(cleared);
+const advOpen=()=>courseDone(0)&&courseDone(1);
+function open(i){
+  for(let c=0;c<C.length;c++){
+    const p=C[c].ids.indexOf(i);
+    if(p<0)continue;
+    if(c===2&&!advOpen())return false;
+    return p===0||cleared(C[c].ids[p-1]);
+  }
+  return false;
+}
+
+function drawMenu(){
+  const box=$("courses");box.innerHTML="";
+  C.forEach((c,ci)=>{
+    const h=document.createElement("h2");h.textContent=c.n;box.appendChild(h);
+    const g=document.createElement("div");g.className="levels";
+    c.ids.forEach((k,p)=>{
+      const l=L[k],b=best(k),o=open(k),el=document.createElement("button");
+      el.className="lv"+(cleared(k)?" done":"");el.disabled=!o&&!prac;
+      const st=!o?"ロック中":cleared(k)?"クリア済み":"未クリア";
+      el.innerHTML='<div class="lvn">'+(o?(cleared(k)?"✓":(p+1)):"－")+'</div><div><b>'+l.n+'</b><span>'+l.d+'　目標 '+l.t+'秒/問</span></div><div class="best"><span>'+st+(b?'<br>ベスト '+b.toFixed(1)+'秒':'')+'</span></div>';
+      el.onclick=()=>start(k);
+      g.appendChild(el);
+    });
+    box.appendChild(g);
+  });
+}
+function show(s){["menu","quiz","result"].forEach(x=>$(x).hidden=x!==s)}
+
+function distractors(a){
+  const p=[a+10,a-10,a+1,a-1,a+2,a-2,a+20,a-20,a+R(3,9),a-R(3,9)];
+  if(a>=100)p.push(a+100,a-100);
+  if(a>=1000)p.push(a+1000,a-1000);
+  const u=[...new Set(p)].filter(x=>x>0&&x!==a);
+  for(let i=u.length-1;i>0;i--){const j=R(0,i);[u[i],u[j]]=[u[j],u[i]]}
+  const out=u.slice(0,3);
+  let n=1;while(out.length<3){const x=a+n++;if(!out.includes(x))out.push(x)}
+  return out;
+}
+function drawChoices(){
+  const o=distractors(ans);o.push(ans);
+  for(let i=o.length-1;i>0;i--){const j=R(0,i);[o[i],o[j]]=[o[j],o[i]]}
+  const box=$("choices");box.innerHTML="";
+  o.forEach((x,i)=>{
+    const b=document.createElement("button");b.className="ch";
+    b.textContent=x;b.dataset.k=i+1;
+    b.onclick=()=>{if(!lock&&!wait)submit(x)};
+    box.appendChild(b);
+  });
+}
+let pt=null;
+function stopT(){if(pt){clearInterval(pt);pt=null}}
+function reveal(auto){
+  if(wait)return;
+  stopT();
+  times.push(auto?L[id].t:Math.max(0.3,(performance.now()-t0)/1000));
+  wait=true;
+  $("fb").textContent="＝ "+ans;$("fb").className="fb big";
+  $("go").hidden=true;$("pbtns").hidden=false;$("pgood").focus();
+}
+function rate(g){if(!prac||!wait)return;if(g)ok++;idx++;next()}
+function start(k){
+  id=k;idx=0;ok=0;times=[];
+  $("lvname").textContent=L[k].n+"　目標 "+L[k].t+"秒";
+  $("quit").textContent=prac&&pn===0?"終了して結果を見る":"やめる";
+  show("quiz");next();
+}
+function next(){
+  if(idx>=tot()){finish();return}
+  const [a,op,b]=L[id].g();
+  ans=op==="×"?a*b:a+b;
+  $("q").textContent=a+" "+op+" "+b;
+  $("prog").textContent=(idx+1)+(tot()===Infinity?"問目":" / "+tot());
+  $("barfill").style.width=(tot()===Infinity?0:idx/tot()*100)+"%";
+  $("ans").value="";$("fb").textContent="";$("fb").className="fb";
+  $("go").textContent="答える";
+  lock=false;wait=false;
+  $("pbtns").hidden=true;
+  if(prac){$("ans").hidden=true;$("choices").hidden=true;$("go").hidden=false;$("go").textContent="答えを見る";$("go").focus();
+    stopT();pt=setInterval(()=>{const e=(performance.now()-t0)/1000,T=L[id].t;if(e>=T)reveal(true);else $("fb").textContent="残り "+(T-e).toFixed(1)+"秒"},100)}
+  else{
+    $("ans").hidden=mode;$("choices").hidden=!mode;$("go").hidden=mode;
+    if(mode)drawChoices();else $("ans").focus();
+  }
+  t0=performance.now();
+}
+function submit(val){
+  if(lock)return;
+  if(prac){
+    reveal(false);
+    return;
+  }
+  if(wait){idx++;next();return}
+  const v=val!==undefined?String(val):$("ans").value.trim();
+  if(v==="")return;
+  const raw=(performance.now()-t0)/1000;
+  const t=Math.max(0.3,raw-(mode?0.5:String(ans).length*TYPE));
+  times.push(t);
+  if(Number(v)===ans){
+    ok++;lock=true;
+    $("fb").textContent="正解　計算 "+t.toFixed(1)+"秒";$("fb").className="fb ok";
+    setTimeout(()=>{idx++;next()},550);
+  }else{
+    wait=true;
+    $("fb").textContent="不正解　答えは "+ans;$("fb").className="fb ng";
+    $("go").textContent="次へ";$("go").hidden=false;
+    document.querySelectorAll(".ch").forEach(b=>{if(Number(b.textContent)===ans)b.classList.add("right")});
+    if(mode)$("go").focus();
+  }
+}
+function finish(){
+  $("barfill").style.width="100%";
+  const avg=times.reduce((a,b)=>a+b,0)/times.length,T=L[id].t;
+  $("rtitle").textContent=L[id].n;
+  $("rc").textContent=ok+" / "+times.length;
+  $("ra").textContent=avg.toFixed(1)+"秒";
+  $("rl").textContent=prac?"答えを見るまでの平均時間（目標 "+T+"秒）":"平均タイム（目標 "+T+"秒、入力時間を除く）";
+  let note="";
+  if(prac){
+    note="練習モードです。クリアやベスト記録には反映されません。";
+  }else if(ok>=NEED&&avg<=T){
+    const was=advOpen();
+    wr("clr_"+id,"1");
+    const b=best(id);
+    if(!b||avg<b)wr("best_"+id,String(avg));
+    note="クリアしました。";
+    if(!was&&advOpen())note+="発展コースが解放されました。";
+    else{
+      for(const c of C){const p=c.ids.indexOf(id);if(p>=0&&p<c.ids.length-1){note+="「"+L[c.ids[p+1]].n+"」が解放されました。";break}}
+    }
+  }else if(ok<NEED){
+    note="クリアには"+NEED+"問以上の正解が必要です。まずは正確さを優先しましょう。";
+  }else{
+    note="正解数は足りています。平均タイムを目標の"+T+"秒以内に縮めましょう。";
+  }
+  $("rnote").textContent=note;
+  show("result");
+}
+
+$("go").onclick=()=>submit();
+document.addEventListener("keydown",e=>{if(!mode||prac||$("quiz").hidden)return;const b=document.querySelector('.ch[data-k="'+e.key+'"]');if(b)b.click()});
+function setMode(m){mode=m;wr("mode",m?"choice":"type");$("mode").textContent="入力方式："+(m?"選択式":"手入力")+"（タップで切り替え）"}
+$("mode").onclick=()=>setMode(!mode);
+function setPn(n){pn=n;wr("pn",String(n));$("pn").textContent="問題数："+(n===0?"エンドレス":n+"問")+"（タップで切り替え）"}
+$("pn").onclick=()=>setPn(pn===10?30:pn===30?0:10);
+function setPrac(p){prac=p;$("pn").hidden=!p;wr("prac",p?"1":"0");$("prac").textContent="練習モード："+(p?"オン":"オフ")+"（タップで切り替え）";drawMenu()}
+$("prac").onclick=()=>setPrac(!prac);
+$("pgood").onclick=()=>rate(true);$("pbad").onclick=()=>rate(false);
+setMode(mode);
+setPn(pn);
+setPrac(prac);
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
+$("ans").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"")});
+$("quit").onclick=()=>{
+  stopT();
+  const done=times.length-(wait?1:0);
+  if(prac&&pn===0&&done>0){if(wait)times.pop();finish()}
+  else{drawMenu();show("menu")}
+};
+$("again").onclick=()=>start(id);
+$("tomenu").onclick=()=>{drawMenu();show("menu")};
+drawMenu();
+</script>
+</body>
+</html>
